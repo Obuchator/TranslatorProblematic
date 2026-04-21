@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Самодиагностика: Переводчик с проблемного</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #dbe3ef;
+      --accent: #2563eb;
+      --accent-soft: #eaf2ff;
+      --ok: #0f766e;
+      --ok-soft: #e8f8f5;
+      --warn: #92400e;
+      --warn-soft: #fff7ed;
+      --danger: #991b1b;
+      --danger-soft: #fef2f2;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    .hero, .card, .result-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    p { margin: 0 0 12px; }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #cfe0ff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .section-title {
+      margin: 22px 0 10px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .card {
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .q-head {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .q-num {
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    .options {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    label.option {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 14px 14px 48px;
+      position: relative;
+      cursor: pointer;
+      transition: 0.18s ease;
+      background: #fff;
+    }
+
+    label.option:hover {
+      border-color: #bfd1ee;
+      background: #fbfdff;
+    }
+
+    label.option input {
+      position: absolute;
+      left: 14px;
+      top: 17px;
+      margin: 0;
+      transform: scale(1.1);
+    }
+
+    .option-id {
+      display: inline-block;
+      min-width: 22px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      display: none;
+      white-space: pre-line;
+    }
+
+    .feedback.show { display: block; }
+
+    .feedback.ok {
+      background: var(--ok-soft);
+      border-color: #b6efe7;
+      color: #0f4c47;
+    }
+
+    .feedback.warn {
+      background: var(--warn-soft);
+      border-color: #f7d8b0;
+      color: #7a3b00;
+    }
+
+    .feedback.info {
+      background: #f8fafc;
+      border-color: var(--line);
+      color: #334155;
+    }
+
+    .actions {
+      position: sticky;
+      bottom: 12px;
+      z-index: 10;
+      margin-top: 24px;
+    }
+
+    .actions-inner {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    button.primary:hover { filter: brightness(1.05); }
+
+    button.secondary {
+      background: #eef2f7;
+      color: #334155;
+    }
+
+    button.secondary:hover { background: #e5ebf3; }
+
+    .progress {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .result-card {
+      padding: 24px;
+      margin-top: 24px;
+      display: none;
+    }
+
+    .result-card.show { display: block; }
+
+    .highlight-box {
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--accent-soft);
+      border: 1px solid #cfe0ff;
+      margin-top: 16px;
+    }
+
+    .strong-text {
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .grow-text {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .error {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: var(--danger);
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    .error.show { display: block; }
+
+    .footer-note {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 760px) {
+      h1 { font-size: 28px; }
+      .actions-inner { align-items: stretch; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Самодиагностика: Переводчик с проблемного</h1>
+      <p>Перед вами короткая диагностика того, как вы формулируете проблемы в рабочем контексте: умеете ли отделять одну проблему от нескольких, не подменяете ли проблему причинами, оценками и обвинениями, удерживаете ли рамку «что, где, когда, сколько» и можете ли показать влияние на бизнес.</p>
+      <div class="meta">
+        <div class="chip">16 вопросов</div>
+        <div class="chip">Ситуации и кейсы</div>
+        <div class="chip">Мгновенная обратная связь</div>
+        <div class="chip">Итоговые рекомендации</div>
+      </div>
+    </section>
+
+    <form id="testForm" novalidate></form>
+
+    <div class="actions">
+      <div class="actions-inner">
+        <div class="progress" id="progressText">Отвечено: 0 из 16</div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button type="button" class="secondary" id="resetBtn">Сбросить ответы</button>
+          <button type="button" class="primary" id="submitBtn">Показать рекомендации</button>
+        </div>
+      </div>
+      <div id="errorBox" class="error">Ответьте на все вопросы, прежде чем смотреть результат.</div>
+    </div>
+
+    <section id="resultCard" class="result-card"></section>
+  </div>
+
+  <script>
+    const testData = {
+      test_id: "problem_statement_v1",
+      title: "Самодиагностика: Переводчик с проблемного",
+      scoring_model: {
+        objective_max_score: 24,
+        behavioral_max_score: 20,
+        objective_weight: 0.7,
+        behavioral_weight: 0.3
+      },
+      result_profiles: [
+        {
+          id: "level_1",
+          min: 0,
+          max: 39,
+          title: "Вы пока чаще описываете боль, чем формулируете проблему",
+          summary: "Скорее всего, в ваших формулировках смешиваются факты, причины, раздражение, гипотезы и несколько тем сразу. Из-за этого обсуждение быстро уходит либо в обвинения, либо в размытые разговоры без сильного управленческого эффекта.",
+          strengths_text: "Сильная сторона в том, что вы, вероятно, хорошо чувствуете, где в работе реально что-то болит и требует внимания.",
+          growth_text: "Зона роста — научиться переводить сырое описание ситуации в точную формулировку одной проблемы: без причин, оценок и лишнего шума, но с четкими границами и измеримостью. Вам стоит записаться на тренинг «Переводчик с проблемного», чтобы сделать формулировки короче, чище и управленчески сильнее.",
+          cta: "Рекомендуем записаться на тренинг «Переводчик с проблемного»."
+        },
+        {
+          id: "level_2",
+          min: 40,
+          max: 59,
+          title: "Базовая логика уже появляется, но пока работает нестабильно",
+          summary: "Вы уже чувствуете, что проблема должна быть сформулирована точнее, но на практике еще можете путать саму проблему с ее объяснением, не дособирать рамку или оставлять внутри формулировки лишние оценки и гипотезы. В результате часть ваших описаний уже рабочая, а часть — еще слишком сырая.",
+          strengths_text: "Сильная сторона в том, что вы уже не готовы автоматически принимать любой эмоциональный или общий текст за хорошую постановку проблемы.",
+          growth_text: "Зона роста — довести эту логику до устойчивой привычки: точнее держать одну проблему, яснее собирать «что, где, когда, сколько» и отделять описание проблемы от ее причин и последствий. Вам стоит записаться на тренинг «Переводчик с проблемного», чтобы собрать это в рабочую систему.",
+          cta: "Рекомендуем записаться на тренинг «Переводчик с проблемного»."
+        },
+        {
+          id: "level_3",
+          min: 60,
+          max: 74,
+          title: "У вас уже есть рабочая база точного формулирования проблемы",
+          summary: "Вы уже умеете отделять главное от шума и собирать проблему в более ясный и пригодный для обсуждения вид. Это сильная база, но в сложных, эмоциональных или политически чувствительных темах вы все еще можете слишком рано уходить в причины, решения или оценки.",
+          strengths_text: "Сильная сторона в том, что вы уже способны превращать жалобы и хаос наблюдений в более собранную управленческую рамку.",
+          growth_text: "Зона роста — усилить точность, краткость и устойчивость этой практики в живой работе: особенно там, где высока цена ошибки формулировки. Вам стоит записаться на тренинг «Переводчик с проблемного», чтобы сделать этот навык еще сильнее и воспроизводимее.",
+          cta: "Рекомендуем записаться на тренинг «Переводчик с проблемного»."
+        },
+        {
+          id: "level_4",
+          min: 75,
+          max: 100,
+          title: "У вас сильная база problem framing",
+          summary: "Скорее всего, вы уже умеете переводить сырое описание ситуации в понятную, короткую и рабочую формулировку проблемы. Это сильный управленческий навык, но даже на этом уровне легко недооценить, как быстро в эмоциональном или групповом обсуждении в формулировку снова просачиваются причины, оценки и смешение нескольких тем.",
+          strengths_text: "Сильная сторона в том, что вы уже умеете удерживать чистоту и управляемость формулировки, а не только интуитивно чувствовать проблему.",
+          growth_text: "Зона роста — в скорости и точности: быстрее собирать рамку, сильнее выравнивать группу вокруг одной версии проблемы и увереннее показывать влияние на бизнес. Вам стоит записаться на тренинг «Переводчик с проблемного», чтобы довести этот навык до еще более сильного и устойчивого уровня.",
+          cta: "Рекомендуем записаться на тренинг «Переводчик с проблемного»."
+        }
+      ],
+      questions: [
+        {
+          id: "Q01",
+          section_title: "Блок 1. Ситуации и выбор управленческого действия",
+          question_type: "single_choice",
+          question_text: "Руководитель формулирует проблему так: «Продажи в этом году просели из-за слабой команды и плохой работы руководителя отдела». Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Формулировка сильная, потому что сразу называет виновных и экономит время на анализе." },
+            { id: "B", text: "Формулировка слабая, потому что в ней смешаны проблема, причины, оценки людей и неподтвержденные гипотезы." },
+            { id: "C", text: "Формулировка нормальная, если ее говорит человек, хорошо знающий ситуацию изнутри." },
+            { id: "D", text: "Формулировка хорошая, потому что позволяет сразу переходить к поиску решений без лишней аналитики." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Это не экономия времени, а резкий путь в искажение проблемы.",
+            B: "Верно. Внутри одной фразы смешаны сама проблема, причины, персональная критика и неподтвержденные гипотезы.",
+            C: "Знание контекста не оправдывает методически слабую формулировку.",
+            D: "Если исходная формулировка плохая, решения тоже будут искать вокруг искаженной версии проблемы."
+          }
+        },
+        {
+          id: "Q02",
+          question_type: "single_choice",
+          question_text: "Команда пишет: «Клиенты недовольны, сотрудники долго отвечают, CRM неудобная, а еще из-за этого падают продажи». Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это хорошая формулировка, потому что она показывает полную картину происходящего." },
+            { id: "B", text: "Это рабочий вариант, если команда потом сама разберется, что из этого главное." },
+            { id: "C", text: "Такая формулировка слаба, потому что в ней сразу несколько разных проблем, смешанных в один текст." },
+            { id: "D", text: "Такой текст полезен, потому что чем больше фактов внутри, тем точнее будет поиск решения." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Полнота не равна качеству.",
+            B: "Если в начале не выделена одна проблема, группа почти наверняка начнет обсуждать разные вещи.",
+            C: "Верно. В одной формулировке должна жить одна проблема, а не несколько смешанных тем.",
+            D: "Избыток несобранных фактов внутри формулировки делает ее хуже, а не лучше."
+          }
+        },
+        {
+          id: "Q03",
+          question_type: "single_choice",
+          question_text: "Руководитель пишет: «Сложный ввод данных операторами». Что здесь слабее всего?",
+          options: [
+            { id: "A", text: "Формулировка слишком длинная и перегруженная деталями." },
+            { id: "B", text: "Формулировка слишком конкретная и заранее сужает поле решения." },
+            { id: "C", text: "Формулировка слишком хорошая и уже почти готова к запуску проекта." },
+            { id: "D", text: "Формулировка абстрактная: непонятно, в чем именно проблема, где она, когда проявляется и насколько велика." }
+          ],
+          correct_answer: "D",
+          points: 2,
+          answer_feedback: {
+            A: "Здесь как раз обратная проблема: деталей не хватает.",
+            B: "Конкретики здесь недостаточно, а не слишком много.",
+            C: "Это не сильная формулировка, а слишком общая заготовка.",
+            D: "Верно. За общими словами скрывается слишком много разных смыслов, и формулировка не дает рабочей рамки."
+          }
+        },
+        {
+          id: "Q04",
+          question_type: "single_choice",
+          question_text: "Команда описывает проблему так: «В первом полугодии 2025 года в процессе обработки входящих обращений по продукту Х в сегменте B2B среднее время ответа выросло с 4 до 9 часов». Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это уже гораздо сильнее, потому что появились границы, время и измеримый параметр." },
+            { id: "B", text: "Это слишком сухо и поэтому плохо подходит для реальной рабочей коммуникации." },
+            { id: "C", text: "Так формулировать не стоит, потому что причина проблемы пока не названа." },
+            { id: "D", text: "Такой текст слабый, потому что в нем нет эмоционального веса и описания последствий для команды." }
+          ],
+          correct_answer: "A",
+          points: 2,
+          answer_feedback: {
+            A: "Верно. Здесь уже видны границы, период и измеримое отклонение, а значит формулировка становится управляемой.",
+            B: "Сухость здесь не недостаток, а признак управленческой точности.",
+            C: "Причины как раз не нужно зашивать в саму формулировку проблемы.",
+            D: "Последствия полезны, но они не заменяют точную формулировку самой проблемы."
+          }
+        },
+        {
+          id: "Q05",
+          question_type: "single_choice",
+          question_text: "Спонсору проекта приносят такую формулировку: «Нужно повысить качество работы логистики». Какой первый вопрос выглядит сильнее?",
+          options: [
+            { id: "A", text: "«Кто виноват в этом провале и почему до сих пор никто не разобрался?»" },
+            { id: "B", text: "«Какое решение вы уже считаете наиболее вероятным?»" },
+            { id: "C", text: "«Какой именно участок логистики имеется в виду, в каком периоде, по какому показателю и на сколько состояние не соответствует ожидаемому?»" },
+            { id: "D", text: "«А нельзя ли сформулировать это короче и жестче, чтобы команда сразу почувствовала срочность?»" }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Это быстрый путь к обвинению, а не к выделению проблемы.",
+            B: "Ранний переход к решению опасен, если сама проблема еще не выделена нормально.",
+            C: "Верно. Сильный ход — не обсуждать решение раньше времени, а дособрать рамку проблемы через границы, время и измеримость.",
+            D: "Краткость важна, но она не заменяет точность."
+          }
+        },
+        {
+          id: "Q06",
+          question_type: "single_choice",
+          question_text: "Формулировка звучит так: «Процесс регистрации заявок не описан по стандарту ISO 9000». Что здесь слабее всего?",
+          options: [
+            { id: "A", text: "Это слишком измеримая формулировка, из-за чего решение будет очевидным и узким." },
+            { id: "B", text: "Здесь зафиксирован факт, но не очевидно, в чем именно проблема для бизнеса или процесса." },
+            { id: "C", text: "Здесь слишком много причин и гипотез." },
+            { id: "D", text: "Здесь слишком много персональной критики и оценок." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Проблема тут не в избытке точности.",
+            B: "Верно. Здесь скорее констатация факта, а не ясно выделенная проблема.",
+            C: "Причин и гипотез здесь как раз нет.",
+            D: "Персональной критики здесь тоже нет."
+          }
+        },
+        {
+          id: "Q07",
+          question_type: "single_choice",
+          question_text: "Руководитель формулирует проблему так: «Текучесть эффективного персонала не должна увеличиваться до 25% в год, поскольку это очень негативно влияет на выполнение плана по продажам». Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Формулировка сильная, потому что содержит и целевое состояние, и объяснение важности проблемы." },
+            { id: "B", text: "Формулировка слабая, потому что здесь есть оценочные слова, причины и не до конца понятно, где именно проходит граница проблемы." },
+            { id: "C", text: "Формулировка нормальная, если участники уже давно работают в одном бизнесе и понимают друг друга без уточнений." },
+            { id: "D", text: "Формулировка сильная, потому что прямо связывает проблему с деньгами и продажами." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Важность не компенсирует методическую грязь внутри формулировки.",
+            B: "Верно. Здесь смешаны и оценка, и причинное объяснение, и не вполне ясные границы объекта.",
+            C: "«И так понятно» — один из самых дорогих самообманов в групповой работе.",
+            D: "Связь с бизнесом полезна, но влияние лучше описывать отдельно после чистой формулировки проблемы."
+          }
+        },
+        {
+          id: "Q08",
+          question_type: "single_choice",
+          question_text: "Команда формулирует проблему коротко и чисто, но без чисел: «В процессе обработки обращений клиентов по продукту Х сроки ответа стали превышать ожидаемый стандарт». Данных пока нет, но все уверены, что проблема реальна. Какой ход выглядит сильнее?",
+          options: [
+            { id: "A", text: "Не формулировать проблему, пока не появятся абсолютно точные цифры по каждому параметру." },
+            { id: "B", text: "Сразу перейти к решениям, потому что отсутствие данных не мешает здравому смыслу." },
+            { id: "C", text: "Добавить любые примерные цифры, чтобы формулировка выглядела убедительнее, даже если они пока не подтверждены." },
+            { id: "D", text: "Зафиксировать проблему, а уровень и цифры пометить как TBD или экспертную оценку до подтверждения данными." }
+          ],
+          correct_answer: "D",
+          points: 2,
+          answer_feedback: {
+            A: "Ждать полной идеальности данных часто значит вообще не сдвинуться с места.",
+            B: "Решения без нормальной фиксации проблемы быстро уводят в угадайку.",
+            C: "Придуманные цифры создают ложную точность и только портят формулировку.",
+            D: "Верно. Если точных данных пока нет, допустимы экспертная оценка или пометка TBD до подтверждения."
+          }
+        },
+        {
+          id: "Q09",
+          question_type: "single_choice",
+          question_text: "На рабочей встрече участники спорят уже 20 минут, что именно обсуждается: качество процесса, поведение людей, нехватка ресурсов или ошибка регламента. Какой вывод выглядит сильнее?",
+          options: [
+            { id: "A", text: "Это нормальный этап любой дискуссии, его не нужно специально останавливать." },
+            { id: "B", text: "Это хороший признак, потому что разнообразие взглядов автоматически повышает качество решения." },
+            { id: "C", text: "Значит, проблема еще не выделена достаточно точно, и группа фактически обсуждает разные версии одной ситуации." },
+            { id: "D", text: "Нужно просто выбрать самую жесткую формулировку и идти дальше, чтобы не терять время." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Если этот момент не остановить, группа продолжит тратить время вразнобой.",
+            B: "Разные взгляды ценны только после выравнивания по предмету обсуждения.",
+            C: "Верно. Без единого понимания проблемы участники начинают искать решения вокруг разных версий ситуации.",
+            D: "Жесткость без точности не спасает."
+          }
+        },
+        {
+          id: "Q10",
+          question_type: "single_choice",
+          question_text: "Формулировка уже собрана: есть объект, границы, период и измеримый показатель. Руководитель хочет усилить управленческую ценность документа. Что лучше добавить следующим блоком?",
+          options: [
+            { id: "A", text: "Гипотезу о том, кто виноват в возникновении проблемы, чтобы не потерять ответственность." },
+            { id: "B", text: "Описание влияния решения проблемы на финансовые и другие бизнес-показатели." },
+            { id: "C", text: "Возможные решения, чтобы команда не тратила время на лишний анализ." },
+            { id: "D", text: "Подробный эмоциональный комментарий, почему эту проблему давно пора было решить." }
+          ],
+          correct_answer: "B",
+          points: 2,
+          answer_feedback: {
+            A: "Ответственность важна, но не в форме раннего поиска виноватых.",
+            B: "Верно. После формулировки проблемы сильным следующим блоком становится описание ее влияния на бизнес.",
+            C: "Решения идут после, а не вместо качественной постановки.",
+            D: "Эмоциональный вес не заменяет бизнес-обоснование."
+          }
+        },
+        {
+          id: "Q11",
+          question_type: "single_choice",
+          question_text: "Коллега пишет: «Директор тендерного отдела все время не формирует штатное расписание. Из-за этого финансовое управление некорректно учитывает ФОТ, а компания теряет прибыль». Какой дефект здесь наиболее очевиден первым?",
+          options: [
+            { id: "A", text: "Здесь слишком мало информации и почти нет содержания." },
+            { id: "B", text: "Здесь слишком много измеримости, из-за чего команда будет зажата рамками." },
+            { id: "C", text: "Здесь все в порядке, потому что текст показывает и причину, и последствия." },
+            { id: "D", text: "Здесь персональная критика, причинно-следственная цепочка и сразу несколько разных проблем в одной формулировке." }
+          ],
+          correct_answer: "D",
+          points: 2,
+          answer_feedback: {
+            A: "Проблема не в нехватке содержания, а в его плохой сборке.",
+            B: "Измеримости здесь как раз почти нет.",
+            C: "«Показать все сразу» — не значит хорошо сформулировать проблему.",
+            D: "Верно. Это перегруженная, обвиняющая и причинная формулировка, в которой смешано сразу несколько уровней проблемы."
+          }
+        },
+        {
+          id: "Q12",
+          question_type: "single_choice",
+          question_text: "Руководитель хочет поставить задачу подчиненному на анализ проблемы. Какой вариант начала выглядит сильнее?",
+          options: [
+            { id: "A", text: "«Разберись, почему у нас все плохо, и принеси нормальное решение»." },
+            { id: "B", text: "«Посмотри, кто из смежников опять не дотянул, и зафиксируй это в аналитике»." },
+            { id: "C", text: "«Нужно понять, в чем именно состоит проблема: что происходит, где это происходит, когда и насколько сильно это отклоняется от ожидаемого состояния»." },
+            { id: "D", text: "«Сначала придумай 3–4 решения, а проблему уточним уже по ходу обсуждения»." }
+          ],
+          correct_answer: "C",
+          points: 2,
+          answer_feedback: {
+            A: "Это эмоциональный призыв, а не сильная постановка аналитической задачи.",
+            B: "Вы сразу тащите человека в обвинительную гипотезу.",
+            C: "Верно. Для качественной постановки на анализ нужно сначала выровнять саму логику выделения проблемы.",
+            D: "Решения до выделения проблемы — почти всегда слабая управленческая последовательность."
+          }
+        },
+        {
+          id: "Q13",
+          section_title: "Блок 2. Самооценка",
+          question_type: "likert_scale",
+          question_text: "Когда я слышу расплывчатое описание вроде «что-то плохо работает», я сначала стараюсь сузить проблему до одной конкретной формулировки, а не обсуждать все сразу.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "У вас, вероятно, проблемы и обсуждения часто расползаются в стороны и теряют фокус.",
+            "3": "База есть, но под давлением вы можете снова соглашаться на общий разговор обо всем.",
+            "4-5": "Это сильная практика, если вы удерживаете ее и в групповой работе, и в переговорах один на один."
+          }
+        },
+        {
+          id: "Q14",
+          question_type: "likert_scale",
+          question_text: "При формулировании проблемы я обычно отделяю саму проблему от причин, гипотез, виноватых и оценок.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Есть высокий риск, что вы называете проблемой уже готовую интерпретацию ситуации.",
+            "3": "Понимание уже есть, но на практике вы, вероятно, не всегда замечаете, где снова начинаете подмешивать причины и оценки.",
+            "4-5": "Это сильная база, если вы удерживаете чистую формулировку даже в эмоционально заряженных темах."
+          }
+        },
+        {
+          id: "Q15",
+          question_type: "likert_scale",
+          question_text: "Я умею усиливать формулировку через рамку «что, где, когда, сколько», а не ограничиваться общими словами вроде «низко», «много», «плохо», «долго».",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Скорее всего, ваши формулировки часто понятны вам, но не одинаково понятны другим.",
+            "3": "База есть, но точность пока может зависеть от сложности темы и наличия данных.",
+            "4-5": "Это сильная управленческая привычка, если вы действительно делаете проблему измеримой и обозримой для всех участников."
+          }
+        },
+        {
+          id: "Q16",
+          question_type: "likert_scale",
+          question_text: "После формулировки проблемы я обычно могу отдельно описать, какое влияние ее решение даст для бизнеса, процессов или других подразделений.",
+          options: [
+            { id: "1", text: "Почти никогда" },
+            { id: "2", text: "Редко" },
+            { id: "3", text: "Иногда" },
+            { id: "4", text: "Часто" },
+            { id: "5", text: "Почти всегда" }
+          ],
+          points_map: { "1": 1, "2": 2, "3": 3, "4": 4, "5": 5 },
+          answer_feedback: {
+            "1-2": "Есть риск, что проблема у вас остается локальной жалобой без управленческого веса и бизнес-смысла.",
+            "3": "Понимание уже появляется, но вы, вероятно, не всегда переводите проблему в язык влияния на бизнес.",
+            "4-5": "Это сильный навык, если вы умеете показывать не только саму проблему, но и зачем организации важно ее решать."
+          }
+        }
+      ]
+    };
+
+    const form = document.getElementById("testForm");
+    const resultCard = document.getElementById("resultCard");
+    const progressText = document.getElementById("progressText");
+    const errorBox = document.getElementById("errorBox");
+    const submitBtn = document.getElementById("submitBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function feedbackClass(question, selectedId) {
+      if (question.question_type === "likert_scale") {
+        const num = Number(selectedId);
+        if (num >= 4) return "ok";
+        if (num === 3) return "info";
+        return "warn";
+      }
+      return selectedId === question.correct_answer ? "ok" : "warn";
+    }
+
+    function getLikertFeedback(question, selectedId) {
+      const n = Number(selectedId);
+      if (n <= 2) return question.answer_feedback["1-2"];
+      if (n === 3) return question.answer_feedback["3"];
+      return question.answer_feedback["4-5"];
+    }
+
+    function getFeedbackText(question, selectedId) {
+      if (question.question_type === "likert_scale") {
+        return getLikertFeedback(question, selectedId);
+      }
+      return question.answer_feedback[selectedId] || "";
+    }
+
+    function createQuestionCard(question, index) {
+      const card = document.createElement("section");
+      card.className = "card";
+      card.dataset.questionId = question.id;
+
+      const sectionTitle = question.section_title
+        ? `<div class="section-title">${escapeHtml(question.section_title)}</div>`
+        : "";
+
+      const optionsHtml = question.options.map(opt => `
+        <label class="option">
+          <input type="radio" name="${escapeHtml(question.id)}" value="${escapeHtml(opt.id)}" />
+          <span class="option-id">${escapeHtml(opt.id)}.</span>
+          ${escapeHtml(opt.text)}
+        </label>
+      `).join("");
+
+      card.innerHTML = `
+        ${sectionTitle}
+        <div class="q-head">
+          <div class="q-num">${index + 1}</div>
+          <div>
+            <h3>${escapeHtml(question.question_text)}</h3>
+          </div>
+        </div>
+        <div class="options">${optionsHtml}</div>
+        <div class="feedback" id="feedback-${escapeHtml(question.id)}"></div>
+      `;
+      return card;
+    }
+
+    function renderForm() {
+      form.innerHTML = "";
+      testData.questions.forEach((q, i) => {
+        form.appendChild(createQuestionCard(q, i));
+      });
+
+      form.addEventListener("change", (e) => {
+        const target = e.target;
+        if (!(target instanceof HTMLInputElement)) return;
+
+        const questionId = target.name;
+        const question = testData.questions.find(q => q.id === questionId);
+        if (!question) return;
+
+        const feedbackEl = document.getElementById(`feedback-${questionId}`);
+        const selectedId = target.value;
+        const text = getFeedbackText(question, selectedId);
+        const cls = feedbackClass(question, selectedId);
+
+        feedbackEl.textContent = text;
+        feedbackEl.className = `feedback show ${cls}`;
+        updateProgress();
+      });
+    }
+
+    function getAnswers() {
+      const answers = {};
+      testData.questions.forEach(q => {
+        const checked = form.querySelector(`input[name="${q.id}"]:checked`);
+        answers[q.id] = checked ? checked.value : null;
+      });
+      return answers;
+    }
+
+    function updateProgress() {
+      const answers = getAnswers();
+      const answered = Object.values(answers).filter(Boolean).length;
+      progressText.textContent = `Отвечено: ${answered} из ${testData.questions.length}`;
+    }
+
+    function allAnswered(answers) {
+      return Object.values(answers).every(Boolean);
+    }
+
+    function findProfile(score) {
+      return testData.result_profiles.find(p => score >= p.min && score <= p.max);
+    }
+
+    function calculateResult() {
+      const answers = getAnswers();
+
+      if (!allAnswered(answers)) {
+        errorBox.classList.add("show");
+        resultCard.classList.remove("show");
+        return;
+      }
+
+      errorBox.classList.remove("show");
+
+      let objectiveScore = 0;
+      let behavioralScore = 0;
+
+      testData.questions.forEach(q => {
+        const answer = answers[q.id];
+        if (q.question_type === "likert_scale") {
+          behavioralScore += Number(q.points_map[answer] || 0);
+        } else {
+          objectiveScore += answer === q.correct_answer ? q.points : 0;
+        }
+      });
+
+      const objectivePct = Math.round((objectiveScore / testData.scoring_model.objective_max_score) * 100);
+      const behavioralPct = Math.round((behavioralScore / testData.scoring_model.behavioral_max_score) * 100);
+      const overallIndex = Math.round(
+        testData.scoring_model.objective_weight * objectivePct +
+        testData.scoring_model.behavioral_weight * behavioralPct
+      );
+
+      const profile = findProfile(overallIndex);
+
+      resultCard.innerHTML = `
+        <h2>Ваш результат: ${escapeHtml(profile.title)}</h2>
+        <p>${escapeHtml(profile.summary)}</p>
+
+        <div class="highlight-box">
+          <p><span class="strong-text">Сильная сторона.</span> ${escapeHtml(profile.strengths_text)}</p>
+          <p style="margin-bottom:0;"><span class="grow-text">Зона роста.</span> ${escapeHtml(profile.growth_text)}</p>
+        </div>
+
+        <p class="footer-note">${escapeHtml(profile.cta)}</p>
+      `;
+
+      resultCard.classList.add("show");
+      resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function resetTest() {
+      form.reset();
+      document.querySelectorAll(".feedback").forEach(el => {
+        el.className = "feedback";
+        el.textContent = "";
+      });
+      errorBox.classList.remove("show");
+      resultCard.classList.remove("show");
+      resultCard.innerHTML = "";
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    submitBtn.addEventListener("click", calculateResult);
+    resetBtn.addEventListener("click", resetTest);
+
+    renderForm();
+    updateProgress();
+  </script>
+</body>
+</html>
